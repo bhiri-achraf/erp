@@ -1,5 +1,6 @@
 package com.erp.erp.common.exception;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -27,5 +28,11 @@ public class GlobalExceptionHandler {
     public ProblemDetail optimisticLock(OptimisticLockingFailureException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
                 "Someone else changed this. Reload it and try again");
+    }
+    // the database refused the row (two people created the same one at the same moment)
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail dataIntegrity(DataIntegrityViolationException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+                "This conflicts with existing data. Reload it and try again");
     }
 }
