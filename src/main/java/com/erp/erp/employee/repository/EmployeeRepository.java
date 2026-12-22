@@ -13,4 +13,7 @@ public interface EmployeeRepository extends JpaRepository<Employee,Long> {
     @Override
     @EntityGraph(attributePaths = {"department", "manager"})
     Page<Employee> findAll(Pageable pageable);
+    boolean existsByEmployeeNumberAndIdNot(String employeeNumber, Long id);
+    boolean existsByEmailAndIdNot(String email, Long id);
+
 }

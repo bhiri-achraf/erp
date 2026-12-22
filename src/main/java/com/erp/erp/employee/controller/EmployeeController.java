@@ -3,6 +3,7 @@ package com.erp.erp.employee.controller;
 import com.erp.erp.common.web.PageResponse;
 import com.erp.erp.employee.dto.EmployeeRequest;
 import com.erp.erp.employee.dto.EmployeeResponse;
+import com.erp.erp.employee.dto.TerminateRequest;
 import com.erp.erp.employee.service.EmployeeService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -30,5 +31,15 @@ public class EmployeeController {
     @ResponseStatus(HttpStatus.CREATED)
     public EmployeeResponse create(@Valid @RequestBody EmployeeRequest request){
         return employeeService.create(request);
+    }
+
+    @PutMapping("/{id}")
+    public EmployeeResponse update(@PathVariable Long id, @Valid @RequestBody EmployeeRequest request) {
+        return employeeService.update(id, request);
+    }
+
+    @PostMapping("/{id}/terminate")
+    public EmployeeResponse terminate(@PathVariable Long id, @Valid @RequestBody TerminateRequest request) {
+        return employeeService.terminate(id, request);
     }
 }
