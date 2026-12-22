@@ -7,6 +7,8 @@ import com.erp.erp.common.web.Paging;
 import com.erp.erp.product.entity.Product;
 import com.erp.erp.product.entity.ProductType;
 import com.erp.erp.product.repository.ProductRepository;
+import com.erp.erp.purchase.entity.GoodsReceiptLine;
+import com.erp.erp.purchase.entity.PurchaseOrderLine;
 import com.erp.erp.stock.dto.MovementStockResponse;
 import com.erp.erp.stock.dto.StockAdjustmentRequest;
 import com.erp.erp.stock.dto.StockLevelResponse;
@@ -15,6 +17,7 @@ import com.erp.erp.stock.entity.StockMovement;
 import com.erp.erp.stock.entity.StockType;
 import com.erp.erp.stock.repository.StockLevelRepository;
 import com.erp.erp.stock.repository.StockMovementRepository;
+import com.erp.erp.user.entity.User;
 import com.erp.erp.user.repository.UserRepository;
 import com.erp.erp.warehouse.entity.Warehouse;
 import com.erp.erp.warehouse.repository.WarehouseRepository;
@@ -22,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -59,7 +63,7 @@ public class StockService {
 
     @Transactional
     public StockLevelResponse adjust(StockAdjustmentRequest request, Long userId) {
-        Product product = productRepository.findById(request.productId())
+        Product product = productRepository.findLockedById(request.productId())
                 .orElseThrow(() -> new NotFoundException("Product not found"));
         Warehouse warehouse = warehouseRepository.findById(request.warehouseId())
                 .orElseThrow(() -> new NotFoundException("Warehouse not found"));
@@ -89,6 +93,10 @@ public class StockService {
         if (quantity.signum() == 0) {
             throw new ConflictException("The quantity can't be 0");
         }
+        checkUnit(product, quantity);
+    }
+
+    private void checkUnit(Product product, BigDecimal quantity) {
         if (!product.getUom().isAllowsDecimal() && quantity.stripTrailingZeros().scale() > 0) {
             throw new ConflictException("This unit doesn't allow decimals");
         }
@@ -98,5 +106,29 @@ public class StockService {
         level.setProduct(product);
         level.setWarehouse(warehouse);
         return level;
+    }
+
+    // called by a goods receipt, inside its transaction
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void receive(GoodsReceiptLine receiptLine, User user) {
+        PurchaseOrderLine orderLine = receiptLine.getPurchaseOrderLine();
+        BigDecimal arrived = receiptLine.getQuantity();
+        // locked: two receipts of the same product must not calculate the average together
+        Product product = productRepository.findLockedById(orderLine.getProduct().getId())
+                .orElseThrow(() -> new NotFoundException("Product not found"));
+        checkUnit(product, arrived);
+        if (product.getType() == ProductType.SERVICE) {
+            return; // received, but nothing to put on a shelf
+        }
+        // before the stock changes: the average needs the old quantity
+        product.updateAverageCost(stockLevelRepository.totalOnHand(product.getId()), arrived, orderLine.getUnitPrice());
+
+        Warehouse warehouse = orderLine.getPurchaseOrder().getWarehouse();
+        StockLevel level = stockLevelRepository
+                .findByProductIdAndWarehouseId(product.getId(), warehouse.getId())
+                .orElseGet(() -> newLevel(product, warehouse));
+        level.setQuantityOnHand(level.getQuantityOnHand().add(arrived));
+        stockLevelRepository.save(level);
+        stockMovementRepository.save(new StockMovement(receiptLine, user));
     }
 }

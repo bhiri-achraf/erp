@@ -1,6 +1,7 @@
 package com.erp.erp.purchase.entity;
 
 import com.erp.erp.common.entity.BaseEntity;
+import com.erp.erp.common.exception.ConflictException;
 import com.erp.erp.product.entity.Product;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -73,5 +74,20 @@ public class PurchaseOrderLine extends BaseEntity {
                 .divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP);
         this.lineTotal = lineSubtotal.add(lineTax);
     }
+    public BigDecimal getRemainingQty() {
+        return quantity.subtract(receivedQty);
+    }
+
+
+    void receive(BigDecimal arrived) {
+        if (arrived.compareTo(getRemainingQty()) > 0) {
+            throw new ConflictException(description + ": only "
+                    + getRemainingQty().stripTrailingZeros().toPlainString() + " left to receive");
+        }
+        receivedQty = receivedQty.add(arrived);
+    }
+
+
+
 
 }

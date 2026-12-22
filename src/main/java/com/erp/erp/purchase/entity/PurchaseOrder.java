@@ -2,6 +2,7 @@ package com.erp.erp.purchase.entity;
 
 import com.erp.erp.common.entity.BaseUpdatedEntity;
 import com.erp.erp.common.exception.ConflictException;
+import com.erp.erp.common.exception.NotFoundException;
 import com.erp.erp.partner.entity.Partner;
 import com.erp.erp.product.entity.Product;
 import com.erp.erp.user.entity.User;
@@ -111,5 +112,18 @@ public class PurchaseOrder extends BaseUpdatedEntity {
         }
     }
 
+    PurchaseOrderLine receive(Long lineId, BigDecimal arrived) {
+        if (status != PurchaseStatus.CONFIRMED && status != PurchaseStatus.PARTIALLY_RECEIVED) {
+            throw new ConflictException("Only a confirmed order can be received: this order is " + status);
+        }
+        PurchaseOrderLine line = lines.stream()
+                .filter(l -> l.getId().equals(lineId))
+                .findFirst()
+                .orElseThrow(() -> new NotFoundException("This line is not in the order"));
+        line.receive(arrived);
 
+        boolean complete = lines.stream().allMatch(l -> l.getRemainingQty().signum() == 0);
+        status = complete ? PurchaseStatus.RECEIVED : PurchaseStatus.PARTIALLY_RECEIVED;
+        return line;
+    }
 }

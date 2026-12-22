@@ -2,6 +2,8 @@ package com.erp.erp.stock.entity;
 
 import com.erp.erp.common.entity.BaseEntity;
 import com.erp.erp.product.entity.Product;
+import com.erp.erp.purchase.entity.GoodsReceiptLine;
+import com.erp.erp.purchase.entity.PurchaseOrderLine;
 import com.erp.erp.user.entity.User;
 import com.erp.erp.warehouse.entity.Warehouse;
 import jakarta.persistence.*;
@@ -25,10 +27,9 @@ public class StockMovement extends BaseEntity {
     @JoinColumn(name = "warehouse_id")
     private Warehouse warehouse;
 
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private StockType type ;
+    private StockType type;
 
     @Column(nullable = false)
     private BigDecimal quantity;
@@ -40,8 +41,12 @@ public class StockMovement extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "created_by")
-
     private User createdBy;
+
+    // only for a RECEIPT
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "goods_receipt_line_id")
+    private GoodsReceiptLine goodsReceiptLine;
 
     public StockMovement(Product product, Warehouse warehouse, StockType type,
                          BigDecimal quantity, BigDecimal unitCost, String note, User createdBy) {
@@ -52,6 +57,18 @@ public class StockMovement extends BaseEntity {
         this.unitCost = unitCost;
         this.note = note;
         this.createdBy = createdBy;
+    }
+
+    // goods that arrived: the order line knows the product, the price and the warehouse
+    public StockMovement(GoodsReceiptLine receiptLine, User createdBy) {
+        PurchaseOrderLine orderLine = receiptLine.getPurchaseOrderLine();
+        this.product = orderLine.getProduct();
+        this.warehouse = orderLine.getPurchaseOrder().getWarehouse();
+        this.type = StockType.RECEIPT;
+        this.quantity = receiptLine.getQuantity();
+        this.unitCost = orderLine.getUnitPrice();
+        this.createdBy = createdBy;
+        this.goodsReceiptLine = receiptLine;
     }
 
 

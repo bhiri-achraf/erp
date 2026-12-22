@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 @Entity
 @Table(name = "product")
@@ -61,6 +62,9 @@ public class Product extends BaseUpdatedEntity {
     @Column(nullable = false)
     private int lockVersion;
 
-
+    // weighted average: 10 at 2000, then 5 at 2300 = 2100
+    public void updateAverageCost(BigDecimal onHand, BigDecimal arrived, BigDecimal unitCost) {
+        BigDecimal value = onHand.multiply(averageCost).add(arrived.multiply(unitCost));
+        averageCost = value.divide(onHand.add(arrived), 3, RoundingMode.HALF_UP);
+    }
 }
-
