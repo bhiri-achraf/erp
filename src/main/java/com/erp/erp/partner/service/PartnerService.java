@@ -13,8 +13,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Locale;
+import static com.erp.erp.common.text.Texts.textOrNull;
+import static com.erp.erp.common.text.Texts.upperOrNull;
 import java.util.Map;
 
 @Service
@@ -79,16 +79,4 @@ public class PartnerService {
         partner.setNotes(textOrNull(request.notes()));
     }
 
-
-
-
-    // an empty field is "nothing", not ""
-    private String textOrNull(String text) {
-        return text == null || text.isBlank() ? null : text.trim();
-    }
-
-    private String upperOrNull(String text) {
-        String clean = textOrNull(text);
-        return clean == null ? null : clean.toUpperCase(Locale.ROOT);
-    }
 }
