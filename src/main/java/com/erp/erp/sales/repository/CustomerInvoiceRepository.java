@@ -20,6 +20,9 @@ public interface CustomerInvoiceRepository extends JpaRepository<CustomerInvoice
     @EntityGraph(attributePaths = {"salesOrder", "createdBy", "lines.salesOrderLine.product"})
     Optional<CustomerInvoice> findWithLinesById(Long id);
 
+    @EntityGraph(attributePaths = {"salesOrder"})
+    List<CustomerInvoice> findBySalesOrderIdOrderById(Long salesOrderId);
+
     // what a customer still has to pay, the oldest first
     @EntityGraph(attributePaths = {"salesOrder"})
     @Query("""

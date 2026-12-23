@@ -4,6 +4,7 @@ import com.erp.erp.auth.CurrentUserId;
 import com.erp.erp.common.web.PageResponse;
 import com.erp.erp.sales.dto.*;
 import com.erp.erp.sales.service.CustomerInvoiceService;
+import com.erp.erp.sales.service.LinkedDocumentsService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -17,6 +18,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CustomerInvoiceController {
     private final CustomerInvoiceService customerInvoiceService;
+    private final LinkedDocumentsService linkedDocumentsService;
 
     @GetMapping
     public PageResponse<CustomerInvoiceSummary> findAll(
@@ -36,6 +38,11 @@ public class CustomerInvoiceController {
     @GetMapping("/{id}")
     public CustomerInvoiceResponse findOne(@PathVariable Long id) {
         return customerInvoiceService.findOne(id);
+    }
+
+    @GetMapping("/{id}/documents")
+    public CustomerInvoiceDocuments findDocuments(@PathVariable Long id) {
+        return linkedDocumentsService.ofInvoice(id);
     }
 
     @PostMapping

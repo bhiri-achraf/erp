@@ -2,11 +2,13 @@ package com.erp.erp.sales.controller;
 
 import com.erp.erp.auth.CurrentUserId;
 import com.erp.erp.common.web.PageResponse;
+import com.erp.erp.sales.dto.SalesOrderDocuments;
 import com.erp.erp.sales.dto.SalesOrderRequest;
 import com.erp.erp.sales.dto.SalesOrderResponse;
 import com.erp.erp.sales.dto.SalesOrderSummary;
 import com.erp.erp.sales.dto.UpdateSalesOrder;
 import com.erp.erp.sales.service.SalesOrderService;
+import com.erp.erp.sales.service.LinkedDocumentsService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class SalesOrderController {
     private final SalesOrderService salesOrderService;
+    private final LinkedDocumentsService linkedDocumentsService;
 
     @GetMapping
     public PageResponse<SalesOrderSummary> findAll(
@@ -31,6 +34,11 @@ public class SalesOrderController {
     @GetMapping("/{id}")
     public SalesOrderResponse findOne(@PathVariable Long id) {
         return salesOrderService.findOne(id);
+    }
+
+    @GetMapping("/{id}/documents")
+    public SalesOrderDocuments findDocuments(@PathVariable Long id) {
+        return linkedDocumentsService.ofOrder(id);
     }
 
     @PostMapping
