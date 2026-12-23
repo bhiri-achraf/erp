@@ -50,7 +50,7 @@ public class SupplierBillController {
 
     @PostMapping("/{id}/cancel")
     @PreAuthorize("hasRole('ADMIN')")
-    public SupplierBillResponse cancel(@PathVariable Long id) {
-        return supplierBillService.cancel(id);
+    public SupplierBillResponse cancel(@PathVariable Long id, @CurrentUserId Long userId) {
+        return supplierBillService.cancel(id, userId);
     }
 }

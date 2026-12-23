@@ -1,5 +1,7 @@
 package com.erp.erp.purchase.service;
 
+import com.erp.erp.accounting.entity.JournalSource;
+import com.erp.erp.accounting.service.AutoEntryService;
 import com.erp.erp.common.exception.ConflictException;
 import com.erp.erp.common.exception.NotFoundException;
 import com.erp.erp.common.web.PageResponse;
@@ -44,6 +46,7 @@ public class SupplierBillService {
     private final PurchaseOrderRepository purchaseOrderRepository;
     private final UserRepository userRepository;
     private final NumberSequenceService numberSequenceService;
+    private final AutoEntryService autoEntryService;
 
     public PageResponse<SupplierBillSummary> findAll(int page, int size, String sort) {
         Pageable pageable = Paging.of(page, size, sort, SORTABLE, Sort.by("id").descending());
@@ -73,15 +76,18 @@ public class SupplierBillService {
                 userRepository.getReferenceById(userId));
         request.lines().forEach(line -> bill.addLine(line.orderLineId(), line.quantity()));
         bill.matchTotal(request.total());
-        return SupplierBillResponse.from(supplierBillRepository.save(bill));
+        supplierBillRepository.save(bill); // first, so it has an id
+        autoEntryService.write(bill);
+        return SupplierBillResponse.from(bill);
     }
 
     @Transactional
-    public SupplierBillResponse cancel(Long id) {
+    public SupplierBillResponse cancel(Long id, Long userId) {
         SupplierBill bill = supplierBillRepository.findLockedById(id)
                 .orElseThrow(() -> new NotFoundException("Supplier bill not found"));
         lockOrder(bill.getPurchaseOrder().getId());
         bill.cancel();
+        autoEntryService.takeBack(JournalSource.SUPPLIER_BILL, id, userId);
         return SupplierBillResponse.from(bill);
     }
 

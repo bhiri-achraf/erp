@@ -36,6 +36,12 @@ public class JournalEntry extends BaseEntity {
     @JoinColumn(name = "reversal_of_id")
     private JournalEntry reversalOf;
 
+    // the document that wrote this entry. Both null = a person wrote it
+    @Enumerated(EnumType.STRING)
+    private JournalSource sourceType;
+
+    private Long sourceId;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "created_by")
     private User createdBy;
@@ -51,12 +57,27 @@ public class JournalEntry extends BaseEntity {
         this.createdBy = createdBy;
     }
 
+    // an entry written by the app, for a document
+    public JournalEntry(String number, LocalDate entryDate, String description, User createdBy,
+                        JournalSource sourceType, Long sourceId) {
+        this(number, entryDate, description, createdBy);
+        this.sourceType = sourceType;
+        this.sourceId = sourceId;
+    }
+
+    // 0 = no line: an invoice without tax has nothing to write in 4457
     public void debit(Account account, BigDecimal amount) {
+        if (amount.signum() == 0) {
+            return;
+        }
         lines.add(new JournalEntryLine(this, account, amount, BigDecimal.ZERO));
         total = total.add(amount);
     }
 
     public void credit(Account account, BigDecimal amount) {
+        if (amount.signum() == 0) {
+            return;
+        }
         lines.add(new JournalEntryLine(this, account, BigDecimal.ZERO, amount));
     }
 

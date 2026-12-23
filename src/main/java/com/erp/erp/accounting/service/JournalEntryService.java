@@ -70,6 +70,18 @@ public class JournalEntryService {
 
     @Transactional
     public JournalEntryResponse reverse(Long id, Long userId) {
+        JournalEntry entry = findWithLines(id);
+        // the invoice would still be there, but not in the book any more
+        if (entry.getSourceType() != null) {
+            throw new ConflictException(entry.getNumber() + " was written by the app for "
+                    + entry.getDescription() + ": it follows its document");
+        }
+        return JournalEntryResponse.from(takeBack(id, userId), null);
+    }
+
+    // also used when a document is cancelled
+    @Transactional
+    public JournalEntry takeBack(Long id, Long userId) {
         // lock first: two people can't reverse the same entry at the same moment
         journalEntryRepository.findLockedById(id)
                 .orElseThrow(() -> new NotFoundException("Journal entry not found"));
@@ -79,11 +91,12 @@ public class JournalEntryService {
         });
         JournalEntry reversal = entry.reverse(numberSequenceService.next("JOURNAL_ENTRY"), LocalDate.now(),
                 userRepository.getReferenceById(userId));
-        return JournalEntryResponse.from(save(reversal), null);
+        return save(reversal);
     }
 
     // the only place that saves an entry: nothing goes in the book without this check
-    private JournalEntry save(JournalEntry entry) {
+    @Transactional
+    public JournalEntry save(JournalEntry entry) {
         entry.checkBalanced();
         return journalEntryRepository.save(entry);
     }

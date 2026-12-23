@@ -1,6 +1,7 @@
 package com.erp.erp.accounting.dto;
 
 import com.erp.erp.accounting.entity.JournalEntry;
+import com.erp.erp.accounting.entity.JournalSource;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -13,6 +14,8 @@ public record JournalEntryResponse(
         LocalDate entryDate,
         String description,
         BigDecimal total,
+        JournalSource sourceType,
+        Long sourceId,
         Long reversalOfId,
         String reversalOfNumber,
         Long reversedById,
@@ -30,6 +33,8 @@ public record JournalEntryResponse(
                 entry.getEntryDate(),
                 entry.getDescription(),
                 entry.getTotal(),
+                entry.getSourceType(),
+                entry.getSourceId(),
                 reversalOf == null ? null : reversalOf.getId(),
                 reversalOf == null ? null : reversalOf.getNumber(),
                 reversedBy == null ? null : reversedBy.getId(),

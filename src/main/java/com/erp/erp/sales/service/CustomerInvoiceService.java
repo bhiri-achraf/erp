@@ -1,5 +1,6 @@
 package com.erp.erp.sales.service;
 
+import com.erp.erp.accounting.service.AutoEntryService;
 import com.erp.erp.common.exception.NotFoundException;
 import com.erp.erp.common.web.PageResponse;
 import com.erp.erp.common.web.Paging;
@@ -41,6 +42,7 @@ public class CustomerInvoiceService {
     private final SalesOrderRepository salesOrderRepository;
     private final UserRepository userRepository;
     private final NumberSequenceService numberSequenceService;
+    private final AutoEntryService autoEntryService;
 
     public PageResponse<CustomerInvoiceSummary> findAll(int page, int size, String sort) {
         Pageable pageable = Paging.of(page, size, sort, SORTABLE, Sort.by("id").descending());
@@ -65,6 +67,8 @@ public class CustomerInvoiceService {
 
         CustomerInvoice invoice = new CustomerInvoice(numberSequenceService.next("CUSTOMER_INVOICE"), order,
                 LocalDate.now(), textOrNull(request.notes()), userRepository.getReferenceById(userId));
-        return CustomerInvoiceResponse.from(customerInvoiceRepository.save(invoice));
+        customerInvoiceRepository.save(invoice); // first, so it has an id
+        autoEntryService.write(invoice);
+        return CustomerInvoiceResponse.from(invoice);
     }
 }

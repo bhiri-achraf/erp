@@ -40,7 +40,7 @@ public class CustomerPaymentController {
 
     @PostMapping("/{id}/cancel")
     @PreAuthorize("hasRole('ADMIN')")
-    public CustomerPaymentResponse cancel(@PathVariable Long id) {
-        return customerPaymentService.cancel(id);
+    public CustomerPaymentResponse cancel(@PathVariable Long id, @CurrentUserId Long userId) {
+        return customerPaymentService.cancel(id, userId);
     }
 }

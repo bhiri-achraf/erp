@@ -1,5 +1,7 @@
 package com.erp.erp.purchase.service;
 
+import com.erp.erp.accounting.entity.JournalSource;
+import com.erp.erp.accounting.service.AutoEntryService;
 import com.erp.erp.common.exception.NotFoundException;
 import com.erp.erp.common.web.PageResponse;
 import com.erp.erp.common.web.Paging;
@@ -43,6 +45,7 @@ public class SupplierPaymentService {
     private final PartnerRepository partnerRepository;
     private final UserRepository userRepository;
     private final NumberSequenceService numberSequenceService;
+    private final AutoEntryService autoEntryService;
 
     public PageResponse<SupplierPaymentSummary> findAll(int page, int size, String sort) {
         Pageable pageable = Paging.of(page, size, sort, SORTABLE, Sort.by("id").descending());
@@ -67,11 +70,13 @@ public class SupplierPaymentService {
         request.lines().stream()
                 .sorted(Comparator.comparing(SupplierPaymentLineRequest::billId))
                 .forEach(line -> payment.addLine(lockBill(line.billId()), line.amount()));
-        return SupplierPaymentResponse.from(supplierPaymentRepository.save(payment));
+        supplierPaymentRepository.save(payment); // first, so it has an id
+        autoEntryService.write(payment);
+        return SupplierPaymentResponse.from(payment);
     }
 
     @Transactional
-    public SupplierPaymentResponse cancel(Long id) {
+    public SupplierPaymentResponse cancel(Long id, Long userId) {
         SupplierPayment payment = supplierPaymentRepository.findLockedById(id)
                 .orElseThrow(() -> new NotFoundException("Payment not found"));
         payment.getLines().stream()
@@ -79,6 +84,7 @@ public class SupplierPaymentService {
                 .sorted()
                 .forEach(this::lockBill);
         payment.cancel();
+        autoEntryService.takeBack(JournalSource.SUPPLIER_PAYMENT, id, userId);
         return SupplierPaymentResponse.from(payment);
     }
 
