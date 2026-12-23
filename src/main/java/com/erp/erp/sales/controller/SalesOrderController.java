@@ -8,6 +8,7 @@ import com.erp.erp.sales.dto.SalesOrderResponse;
 import com.erp.erp.sales.dto.SalesOrderSummary;
 import com.erp.erp.sales.dto.UpdateSalesOrder;
 import com.erp.erp.sales.service.SalesOrderService;
+import com.erp.erp.sales.entity.SalesStatus;
 import com.erp.erp.sales.service.LinkedDocumentsService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,9 +27,11 @@ public class SalesOrderController {
     public PageResponse<SalesOrderSummary> findAll(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
-            @RequestParam(required = false) String sort
+            @RequestParam(required = false) String sort,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) SalesStatus status
     ) {
-        return salesOrderService.findAll(page, size, sort);
+        return salesOrderService.findAll(page, size, sort, search, status);
     }
 
     @GetMapping("/{id}")

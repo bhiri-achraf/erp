@@ -6,8 +6,10 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
@@ -16,10 +18,11 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
-public interface CustomerInvoiceRepository extends JpaRepository<CustomerInvoice, Long> {
+public interface CustomerInvoiceRepository
+        extends JpaRepository<CustomerInvoice, Long>, JpaSpecificationExecutor<CustomerInvoice> {
     @Override
     @EntityGraph(attributePaths = {"salesOrder"})
-    Page<CustomerInvoice> findAll(Pageable pageable);
+    Page<CustomerInvoice> findAll(Specification<CustomerInvoice> filters, Pageable pageable);
 
     @EntityGraph(attributePaths = {"salesOrder", "createdBy", "lines.salesOrderLine.product"})
     Optional<CustomerInvoice> findWithLinesById(Long id);

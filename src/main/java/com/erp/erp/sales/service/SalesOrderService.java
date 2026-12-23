@@ -2,6 +2,7 @@ package com.erp.erp.sales.service;
 
 import com.erp.erp.common.exception.ConflictException;
 import com.erp.erp.common.exception.NotFoundException;
+import com.erp.erp.common.web.Filters;
 import com.erp.erp.common.web.PageResponse;
 import com.erp.erp.common.web.Paging;
 import com.erp.erp.partner.entity.Partner;
@@ -21,6 +22,7 @@ import com.erp.erp.warehouse.repository.WarehouseRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,9 +53,13 @@ public class SalesOrderService {
     private final StockService stockService;
     private final CustomerCreditService customerCreditService;
 
-    public PageResponse<SalesOrderSummary> findAll(int page, int size, String sort) {
+    public PageResponse<SalesOrderSummary> findAll(int page, int size, String sort,
+                                                   String search, SalesStatus status) {
         Pageable pageable = Paging.of(page, size, sort, SORTABLE, Sort.by("id").descending());
-        return PageResponse.from(salesOrderRepository.findAll(pageable).map(SalesOrderSummary::from));
+        Specification<SalesOrder> filters = Specification.allOf(
+                Filters.contains(search, "number", "customer.name"),
+                Filters.equal("status", status));
+        return PageResponse.from(salesOrderRepository.findAll(filters, pageable).map(SalesOrderSummary::from));
     }
 
     public SalesOrderResponse findOne(Long id) {

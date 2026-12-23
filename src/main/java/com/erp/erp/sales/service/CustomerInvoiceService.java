@@ -2,13 +2,16 @@ package com.erp.erp.sales.service;
 
 import com.erp.erp.accounting.service.AutoEntryService;
 import com.erp.erp.common.exception.NotFoundException;
+import com.erp.erp.common.web.Filters;
 import com.erp.erp.common.web.PageResponse;
 import com.erp.erp.common.web.Paging;
 import com.erp.erp.sales.dto.CustomerInvoiceRequest;
 import com.erp.erp.sales.dto.CustomerInvoiceResponse;
 import com.erp.erp.sales.dto.CustomerInvoiceSummary;
+import com.erp.erp.sales.dto.InvoiceFilter;
 import com.erp.erp.sales.entity.CustomerInvoice;
 import com.erp.erp.sales.entity.SalesOrder;
+import com.erp.erp.sales.repository.CustomerInvoiceFilters;
 import com.erp.erp.sales.repository.CustomerInvoiceRepository;
 import com.erp.erp.sales.repository.SalesOrderRepository;
 import com.erp.erp.sequence.service.NumberSequenceService;
@@ -16,6 +19,7 @@ import com.erp.erp.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,9 +48,14 @@ public class CustomerInvoiceService {
     private final NumberSequenceService numberSequenceService;
     private final AutoEntryService autoEntryService;
 
-    public PageResponse<CustomerInvoiceSummary> findAll(int page, int size, String sort) {
+    public PageResponse<CustomerInvoiceSummary> findAll(int page, int size, String sort,
+                                                        String search, InvoiceFilter filter) {
         Pageable pageable = Paging.of(page, size, sort, SORTABLE, Sort.by("id").descending());
-        return PageResponse.from(customerInvoiceRepository.findAll(pageable).map(CustomerInvoiceSummary::from));
+        Specification<CustomerInvoice> filters = Specification.allOf(
+                Filters.contains(search, "number", "customerName", "salesOrder.number"),
+                CustomerInvoiceFilters.is(filter, LocalDate.now()));
+        return PageResponse.from(customerInvoiceRepository.findAll(filters, pageable)
+                .map(CustomerInvoiceSummary::from));
     }
 
     public List<CustomerInvoiceSummary> findOpen(Long customerId) {

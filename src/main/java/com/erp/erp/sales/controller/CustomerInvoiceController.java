@@ -24,9 +24,11 @@ public class CustomerInvoiceController {
     public PageResponse<CustomerInvoiceSummary> findAll(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
-            @RequestParam(required = false) String sort
+            @RequestParam(required = false) String sort,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) InvoiceFilter filter
     ) {
-        return customerInvoiceService.findAll(page, size, sort);
+        return customerInvoiceService.findAll(page, size, sort, search, filter);
     }
 
     // for the payment form: everything this customer still has to pay
