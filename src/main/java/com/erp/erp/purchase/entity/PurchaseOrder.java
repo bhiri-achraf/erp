@@ -116,14 +116,24 @@ public class PurchaseOrder extends BaseUpdatedEntity {
         if (status != PurchaseStatus.CONFIRMED && status != PurchaseStatus.PARTIALLY_RECEIVED) {
             throw new ConflictException("Only a confirmed order can be received: this order is " + status);
         }
-        PurchaseOrderLine line = lines.stream()
-                .filter(l -> l.getId().equals(lineId))
-                .findFirst()
-                .orElseThrow(() -> new NotFoundException("This line is not in the order"));
+        PurchaseOrderLine line = findLine(lineId);
         line.receive(arrived);
 
         boolean complete = lines.stream().allMatch(l -> l.getRemainingQty().signum() == 0);
         status = complete ? PurchaseStatus.RECEIVED : PurchaseStatus.PARTIALLY_RECEIVED;
         return line;
+    }
+
+    PurchaseOrderLine bill(Long lineId, BigDecimal billed) {
+        PurchaseOrderLine line = findLine(lineId);
+        line.bill(billed);
+        return line;
+    }
+
+    private PurchaseOrderLine findLine(Long lineId) {
+        return lines.stream()
+                .filter(l -> l.getId().equals(lineId))
+                .findFirst()
+                .orElseThrow(() -> new NotFoundException("This line is not in the order"));
     }
 }

@@ -87,6 +87,23 @@ public class PurchaseOrderLine extends BaseEntity {
         receivedQty = receivedQty.add(arrived);
     }
 
+    // received, but not on a bill yet
+    public BigDecimal getToBillQty() {
+        return receivedQty.subtract(invoicedQty);
+    }
+
+    void bill(BigDecimal billed) {
+        if (billed.compareTo(getToBillQty()) > 0) {
+            throw new ConflictException(description + ": only "
+                    + getToBillQty().stripTrailingZeros().toPlainString() + " received and not billed yet");
+        }
+        invoicedQty = invoicedQty.add(billed);
+    }
+
+    void takeBackBill(BigDecimal billed) {
+        invoicedQty = invoicedQty.subtract(billed);
+    }
+
 
 
 
