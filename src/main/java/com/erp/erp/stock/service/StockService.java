@@ -9,6 +9,8 @@ import com.erp.erp.product.entity.ProductType;
 import com.erp.erp.product.repository.ProductRepository;
 import com.erp.erp.purchase.entity.GoodsReceiptLine;
 import com.erp.erp.purchase.entity.PurchaseOrderLine;
+import com.erp.erp.sales.entity.DeliveryLine;
+import com.erp.erp.sales.entity.SalesOrderLine;
 import com.erp.erp.stock.dto.MovementStockResponse;
 import com.erp.erp.stock.dto.StockAdjustmentRequest;
 import com.erp.erp.stock.dto.StockLevelResponse;
@@ -156,5 +158,25 @@ public class StockService {
         productRepository.findLockedById(productId);
         stockLevelRepository.findByProductIdAndWarehouseId(productId, warehouseId)
                 .ifPresent(level -> level.setQuantityReserved(level.getQuantityReserved().subtract(quantity)));
+    }
+
+    // called by a delivery, inside its transaction
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void deliver(DeliveryLine deliveryLine, User user) {
+        SalesOrderLine orderLine = deliveryLine.getSalesOrderLine();
+        BigDecimal leaving = deliveryLine.getQuantity();
+        Product product = productRepository.findLockedById(orderLine.getProduct().getId())
+                .orElseThrow(() -> new NotFoundException("Product not found"));
+        checkUnit(product, leaving);
+        if (product.getType() == ProductType.SERVICE) {
+            return; // done for the customer, but nothing leaves a shelf
+        }
+        StockLevel level = stockLevelRepository
+                .findByProductIdAndWarehouseId(product.getId(), orderLine.getSalesOrder().getWarehouse().getId())
+                .orElseThrow(() -> new ConflictException(product.getName() + " has no stock in this warehouse"));
+        // both go down: the goods left, and the promise is kept
+        level.setQuantityOnHand(level.getQuantityOnHand().subtract(leaving));
+        level.setQuantityReserved(level.getQuantityReserved().subtract(leaving));
+        stockMovementRepository.save(new StockMovement(deliveryLine, user));
     }
 }

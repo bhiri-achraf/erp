@@ -2,6 +2,7 @@ package com.erp.erp.sales.entity;
 
 import com.erp.erp.common.entity.BaseUpdatedEntity;
 import com.erp.erp.common.exception.ConflictException;
+import com.erp.erp.common.exception.NotFoundException;
 import com.erp.erp.partner.entity.Partner;
 import com.erp.erp.product.entity.Product;
 import com.erp.erp.user.entity.User;
@@ -109,5 +110,20 @@ public class SalesOrder extends BaseUpdatedEntity {
         if (status != SalesStatus.DRAFT) {
             throw new ConflictException("Only a draft can be " + action + ": this order is " + status);
         }
+    }
+
+    SalesOrderLine deliver(Long lineId, BigDecimal leaving) {
+        if (status != SalesStatus.CONFIRMED && status != SalesStatus.PARTIALLY_DELIVERED) {
+            throw new ConflictException("Only a confirmed order can be delivered: this order is " + status);
+        }
+        SalesOrderLine line = lines.stream()
+                .filter(l -> l.getId().equals(lineId))
+                .findFirst()
+                .orElseThrow(() -> new NotFoundException("This line is not in the order"));
+        line.deliver(leaving);
+
+        boolean complete = lines.stream().allMatch(l -> l.getRemainingQty().signum() == 0);
+        status = complete ? SalesStatus.DELIVERED : SalesStatus.PARTIALLY_DELIVERED;
+        return line;
     }
 }

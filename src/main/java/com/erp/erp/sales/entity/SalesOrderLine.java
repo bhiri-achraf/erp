@@ -1,6 +1,7 @@
 package com.erp.erp.sales.entity;
 
 import com.erp.erp.common.entity.BaseEntity;
+import com.erp.erp.common.exception.ConflictException;
 import com.erp.erp.product.entity.Product;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -83,5 +84,13 @@ public class SalesOrderLine extends BaseEntity {
 
     public BigDecimal getRemainingQty() {
         return quantity.subtract(deliveredQty);
+    }
+
+    void deliver(BigDecimal leaving) {
+        if (leaving.compareTo(getRemainingQty()) > 0) {
+            throw new ConflictException(description + ": only "
+                    + getRemainingQty().stripTrailingZeros().toPlainString() + " left to deliver");
+        }
+        deliveredQty = deliveredQty.add(leaving);
     }
 }

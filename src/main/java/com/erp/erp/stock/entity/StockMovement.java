@@ -4,6 +4,8 @@ import com.erp.erp.common.entity.BaseEntity;
 import com.erp.erp.product.entity.Product;
 import com.erp.erp.purchase.entity.GoodsReceiptLine;
 import com.erp.erp.purchase.entity.PurchaseOrderLine;
+import com.erp.erp.sales.entity.DeliveryLine;
+import com.erp.erp.sales.entity.SalesOrderLine;
 import com.erp.erp.user.entity.User;
 import com.erp.erp.warehouse.entity.Warehouse;
 import jakarta.persistence.*;
@@ -48,6 +50,11 @@ public class StockMovement extends BaseEntity {
     @JoinColumn(name = "goods_receipt_line_id")
     private GoodsReceiptLine goodsReceiptLine;
 
+    // only for a DELIVERY
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "delivery_line_id")
+    private DeliveryLine deliveryLine;
+
     public StockMovement(Product product, Warehouse warehouse, StockType type,
                          BigDecimal quantity, BigDecimal unitCost, String note, User createdBy) {
         this.product = product;
@@ -71,5 +78,15 @@ public class StockMovement extends BaseEntity {
         this.goodsReceiptLine = receiptLine;
     }
 
-
+    // goods that left: a minus quantity, at what they cost us (not the sale price)
+    public StockMovement(DeliveryLine deliveryLine, User createdBy) {
+        SalesOrderLine orderLine = deliveryLine.getSalesOrderLine();
+        this.product = orderLine.getProduct();
+        this.warehouse = orderLine.getSalesOrder().getWarehouse();
+        this.type = StockType.DELIVERY;
+        this.quantity = deliveryLine.getQuantity().negate();
+        this.unitCost = product.getAverageCost();
+        this.createdBy = createdBy;
+        this.deliveryLine = deliveryLine;
+    }
 }
