@@ -49,6 +49,7 @@ public class SalesOrderService {
     private final WarehouseRepository warehouseRepository;
     private final ProductRepository productRepository;
     private final StockService stockService;
+    private final CustomerCreditService customerCreditService;
 
     public PageResponse<SalesOrderSummary> findAll(int page, int size, String sort) {
         Pageable pageable = Paging.of(page, size, sort, SORTABLE, Sort.by("id").descending());
@@ -88,6 +89,7 @@ public class SalesOrderService {
     public SalesOrderResponse confirm(Long id) {
         SalesOrder order = lock(id);
         order.confirm();
+        customerCreditService.check(order);
         for (SalesOrderLine line : byProduct(order)) {
             stockService.reserve(line.getProduct().getId(), order.getWarehouse().getId(), line.getQuantity());
         }
