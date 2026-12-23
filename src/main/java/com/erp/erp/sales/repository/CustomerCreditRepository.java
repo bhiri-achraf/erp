@@ -17,7 +17,7 @@ public interface CustomerCreditRepository extends Repository<Partner, Long> {
                           from CustomerInvoice i
                           where i.salesOrder.customer = c
                             and i.amountPaid + i.amountCredited - i.amountRefunded < i.total), 0),
-                coalesce((select sum(l.lineTotal * (l.quantity - l.invoicedQty) / l.quantity)
+                coalesce((select sum(l.lineTotal * (l.quantity - l.invoicedQty - l.neverInvoiceQty) / l.quantity)
                           from SalesOrderLine l
                           where l.salesOrder.customer = c
                             and l.salesOrder.status in (CONFIRMED, PARTIALLY_DELIVERED, DELIVERED)), 0))

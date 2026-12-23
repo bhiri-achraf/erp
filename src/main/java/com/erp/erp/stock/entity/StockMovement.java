@@ -4,6 +4,7 @@ import com.erp.erp.common.entity.BaseEntity;
 import com.erp.erp.product.entity.Product;
 import com.erp.erp.purchase.entity.GoodsReceiptLine;
 import com.erp.erp.purchase.entity.PurchaseOrderLine;
+import com.erp.erp.sales.entity.CustomerReturnLine;
 import com.erp.erp.sales.entity.DeliveryLine;
 import com.erp.erp.sales.entity.SalesOrderLine;
 import com.erp.erp.user.entity.User;
@@ -55,6 +56,11 @@ public class StockMovement extends BaseEntity {
     @JoinColumn(name = "delivery_line_id")
     private DeliveryLine deliveryLine;
 
+    // only for a RETURN
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "customer_return_line_id")
+    private CustomerReturnLine customerReturnLine;
+
     public StockMovement(Product product, Warehouse warehouse, StockType type,
                          BigDecimal quantity, BigDecimal unitCost, String note, User createdBy) {
         this.product = product;
@@ -88,5 +94,17 @@ public class StockMovement extends BaseEntity {
         this.unitCost = product.getAverageCost();
         this.createdBy = createdBy;
         this.deliveryLine = deliveryLine;
+    }
+
+    // goods that came back, at the cost they left with
+    public StockMovement(CustomerReturnLine returnLine, BigDecimal unitCost, User createdBy) {
+        SalesOrderLine orderLine = returnLine.getDeliveryLine().getSalesOrderLine();
+        this.product = orderLine.getProduct();
+        this.warehouse = orderLine.getSalesOrder().getWarehouse();
+        this.type = StockType.RETURN;
+        this.quantity = returnLine.getQuantity();
+        this.unitCost = unitCost;
+        this.createdBy = createdBy;
+        this.customerReturnLine = returnLine;
     }
 }

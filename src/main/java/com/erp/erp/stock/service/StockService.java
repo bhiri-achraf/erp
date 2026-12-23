@@ -9,6 +9,7 @@ import com.erp.erp.product.entity.ProductType;
 import com.erp.erp.product.repository.ProductRepository;
 import com.erp.erp.purchase.entity.GoodsReceiptLine;
 import com.erp.erp.purchase.entity.PurchaseOrderLine;
+import com.erp.erp.sales.entity.CustomerReturnLine;
 import com.erp.erp.sales.entity.DeliveryLine;
 import com.erp.erp.sales.entity.SalesOrderLine;
 import com.erp.erp.stock.dto.MovementStockResponse;
@@ -178,5 +179,29 @@ public class StockService {
         level.setQuantityOnHand(level.getQuantityOnHand().subtract(leaving));
         level.setQuantityReserved(level.getQuantityReserved().subtract(leaving));
         stockMovementRepository.save(new StockMovement(deliveryLine, user));
+    }
+
+    // called by a customer return, inside its transaction
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void takeBack(CustomerReturnLine returnLine, User user) {
+        DeliveryLine deliveryLine = returnLine.getDeliveryLine();
+        SalesOrderLine orderLine = deliveryLine.getSalesOrderLine();
+        BigDecimal back = returnLine.getQuantity();
+        Product product = productRepository.findLockedById(orderLine.getProduct().getId())
+                .orElseThrow(() -> new NotFoundException("Product not found"));
+        if (product.getType() == ProductType.SERVICE) {
+            throw new ConflictException(product.getName() + " is a service: it can't come back");
+        }
+        checkUnit(product, back);
+        StockMovement left = stockMovementRepository.findByDeliveryLineId(deliveryLine.getId())
+                .orElseThrow(() -> new NotFoundException("Stock movement not found"));
+        // before the stock changes: the average needs the old quantity
+        product.updateAverageCost(stockLevelRepository.totalOnHand(product.getId()), back, left.getUnitCost());
+
+        StockLevel level = stockLevelRepository
+                .findByProductIdAndWarehouseId(product.getId(), orderLine.getSalesOrder().getWarehouse().getId())
+                .orElseThrow(() -> new NotFoundException("Stock level not found"));
+        level.setQuantityOnHand(level.getQuantityOnHand().add(back)); // not reserved: anyone can buy it
+        stockMovementRepository.save(new StockMovement(returnLine, left.getUnitCost(), user));
     }
 }

@@ -10,7 +10,8 @@ public record DeliveryLineResponse(
         Long productId,
         String sku,
         String description,
-        BigDecimal quantity
+        BigDecimal quantity,
+        BigDecimal returnedQty
 ) {
     public static DeliveryLineResponse from(DeliveryLine line) {
         SalesOrderLine orderLine = line.getSalesOrderLine();
@@ -19,7 +20,8 @@ public record DeliveryLineResponse(
                 orderLine.getProduct().getId(),
                 orderLine.getProduct().getSku(),
                 orderLine.getDescription(),
-                line.getQuantity()
+                line.getQuantity(),
+                line.getReturnedQty()
         );
     }
 }

@@ -42,6 +42,10 @@ public class SalesOrderLine extends BaseEntity {
     @Column(nullable = false)
     private BigDecimal invoicedQty = BigDecimal.ZERO;
 
+    // delivered, but it came back before the invoice
+    @Column(nullable = false)
+    private BigDecimal neverInvoiceQty = BigDecimal.ZERO;
+
     @Column(nullable = false)
     private BigDecimal unitPrice;
 
@@ -85,11 +89,18 @@ public class SalesOrderLine extends BaseEntity {
 
     // delivered, but not on an invoice yet
     public BigDecimal getToInvoiceQty() {
-        return deliveredQty.subtract(invoicedQty);
+        return deliveredQty.subtract(invoicedQty).subtract(neverInvoiceQty);
     }
 
     void markInvoiced() {
-        invoicedQty = deliveredQty;
+        invoicedQty = invoicedQty.add(getToInvoiceQty());
+    }
+
+    // First from what is not invoiced yet. Returns the rest: it is on an invoice, so it needs a credit note
+    BigDecimal takeBack(BigDecimal back) {
+        BigDecimal notInvoiced = back.min(getToInvoiceQty());
+        neverInvoiceQty = neverInvoiceQty.add(notInvoiced);
+        return back.subtract(notInvoiced);
     }
 
     void deliver(BigDecimal leaving) {
