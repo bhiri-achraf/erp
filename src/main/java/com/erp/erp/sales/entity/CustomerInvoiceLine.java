@@ -1,6 +1,7 @@
 package com.erp.erp.sales.entity;
 
 import com.erp.erp.common.entity.BaseEntity;
+import com.erp.erp.common.exception.ConflictException;
 import com.erp.erp.common.money.LineAmounts;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -47,6 +48,9 @@ public class CustomerInvoiceLine extends BaseEntity {
     @Column(nullable = false)
     private BigDecimal lineTotal;
 
+    @Column(nullable = false)
+    private BigDecimal creditedQty = BigDecimal.ZERO;
+
     // the price comes from the order, never from the product: that's what the customer accepted
     CustomerInvoiceLine(CustomerInvoice customerInvoice, SalesOrderLine orderLine, BigDecimal quantity) {
         this.customerInvoice = customerInvoice;
@@ -61,5 +65,21 @@ public class CustomerInvoiceLine extends BaseEntity {
         this.lineSubtotal = amounts.subtotal();
         this.lineTax = amounts.tax();
         this.lineTotal = amounts.total();
+    }
+
+    public BigDecimal getToCreditQty() {
+        return quantity.subtract(creditedQty);
+    }
+
+    // The money of this part = what is credited after - what was credited before.
+    // So three small credit notes give exactly the line, without 0.001 lost in the rounding.
+    LineAmounts credit(BigDecimal part) {
+        if (part.compareTo(getToCreditQty()) > 0) {
+            throw new ConflictException(description + ": only "
+                    + getToCreditQty().stripTrailingZeros().toPlainString() + " left to credit");
+        }
+        LineAmounts before = LineAmounts.of(creditedQty, unitPrice, discountRate, taxRate);
+        creditedQty = creditedQty.add(part);
+        return LineAmounts.of(creditedQty, unitPrice, discountRate, taxRate).minus(before);
     }
 }

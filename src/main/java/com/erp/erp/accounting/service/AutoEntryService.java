@@ -9,6 +9,8 @@ import com.erp.erp.common.money.PaymentMethod;
 import com.erp.erp.product.entity.ProductType;
 import com.erp.erp.purchase.entity.SupplierBill;
 import com.erp.erp.purchase.entity.SupplierPayment;
+import com.erp.erp.sales.entity.CreditNote;
+import com.erp.erp.sales.entity.CreditNoteLine;
 import com.erp.erp.sales.entity.CustomerInvoice;
 import com.erp.erp.sales.entity.CustomerInvoiceLine;
 import com.erp.erp.sales.entity.CustomerPayment;
@@ -58,6 +60,22 @@ public class AutoEntryService {
         entry.credit(account(SALES_OF_GOODS), invoice.getSubtotal().subtract(services));
         entry.credit(account(SALES_OF_SERVICES), services);
         entry.credit(account(VAT_COLLECTED), invoice.getTaxTotal());
+        journalEntryService.save(entry);
+    }
+
+    // the invoice, in the other direction
+    public void write(CreditNote note) {
+        BigDecimal services = note.getLines().stream()
+                .filter(line -> line.getCustomerInvoiceLine().getSalesOrderLine().getProduct().getType()
+                        == ProductType.SERVICE)
+                .map(CreditNoteLine::getLineSubtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        JournalEntry entry = start(JournalSource.CREDIT_NOTE, note.getId(), note.getIssueDate(),
+                note.getNumber() + " " + note.getCustomerInvoice().getCustomerName(), note.getCreatedBy());
+        entry.debit(account(SALES_OF_GOODS), note.getSubtotal().subtract(services));
+        entry.debit(account(SALES_OF_SERVICES), services);
+        entry.debit(account(VAT_COLLECTED), note.getTaxTotal());
+        entry.credit(account(CUSTOMERS), note.getTotal());
         journalEntryService.save(entry);
     }
 

@@ -16,4 +16,8 @@ public record LineAmounts(BigDecimal subtotal, BigDecimal tax, BigDecimal total)
         BigDecimal tax = subtotal.multiply(taxRate).divide(HUNDRED, 3, RoundingMode.HALF_UP);
         return new LineAmounts(subtotal, tax, subtotal.add(tax));
     }
+
+    public LineAmounts minus(LineAmounts other) {
+        return new LineAmounts(subtotal.subtract(other.subtotal), tax.subtract(other.tax), total.subtract(other.total));
+    }
 }

@@ -16,6 +16,7 @@ public record CustomerInvoiceSummary(
         LocalDate dueDate,
         BigDecimal total,
         BigDecimal amountPaid,
+        BigDecimal amountCredited,
         BigDecimal remaining,
         InvoiceStatus status,
         boolean overdue
@@ -31,6 +32,7 @@ public record CustomerInvoiceSummary(
                 invoice.getDueDate(),
                 invoice.getTotal(),
                 invoice.getAmountPaid(),
+                invoice.getAmountCredited(),
                 invoice.getRemaining(),
                 invoice.getStatus(),
                 invoice.isOverdue()

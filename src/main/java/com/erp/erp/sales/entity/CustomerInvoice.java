@@ -55,6 +55,9 @@ public class CustomerInvoice extends BaseEntity {
     @Column(nullable = false)
     private BigDecimal amountPaid = BigDecimal.ZERO;
 
+    @Column(nullable = false)
+    private BigDecimal amountCredited = BigDecimal.ZERO;
+
     private String notes;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -96,11 +99,14 @@ public class CustomerInvoice extends BaseEntity {
     }
 
     public BigDecimal getRemaining() {
-        return total.subtract(amountPaid);
+        return total.subtract(amountPaid).subtract(amountCredited);
     }
 
     // computed, not saved: it can never disagree with the amounts
     public InvoiceStatus getStatus() {
+        if (amountCredited.signum() > 0 && amountCredited.compareTo(total) == 0) {
+            return InvoiceStatus.CREDITED;
+        }
         if (getRemaining().signum() == 0) {
             return InvoiceStatus.PAID;
         }
@@ -116,6 +122,14 @@ public class CustomerInvoice extends BaseEntity {
             throw new ConflictException(number + ": only " + getRemaining().toPlainString() + " left to pay");
         }
         amountPaid = amountPaid.add(amount);
+    }
+
+    // the customer owes us less, without paying
+    void credit(BigDecimal amount) {
+        if (amount.compareTo(getRemaining()) > 0) {
+            throw new ConflictException(number + ": only " + getRemaining().toPlainString() + " left to credit");
+        }
+        amountCredited = amountCredited.add(amount);
     }
 
     void takeBack(BigDecimal amount) {
