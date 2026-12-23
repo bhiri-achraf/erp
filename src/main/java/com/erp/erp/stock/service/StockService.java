@@ -131,4 +131,30 @@ public class StockService {
         stockLevelRepository.save(level);
         stockMovementRepository.save(new StockMovement(receiptLine, user));
     }
+
+    // a confirmed sales order: the goods stay on the shelf, but they are promised
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void reserve(Long productId, Long warehouseId, BigDecimal quantity) {
+        // locked: two orders must not promise the same last laptop
+        Product product = productRepository.findLockedById(productId)
+                .orElseThrow(() -> new NotFoundException("Product not found"));
+        if (product.getType() == ProductType.SERVICE) {
+            return; // nothing on a shelf
+        }
+        StockLevel level = stockLevelRepository.findByProductIdAndWarehouseId(productId, warehouseId).orElse(null);
+        BigDecimal available = level == null ? BigDecimal.ZERO : level.getAvailable();
+        if (available.compareTo(quantity) < 0) {
+            throw new ConflictException(product.getName() + ": only "
+                    + available.stripTrailingZeros().toPlainString() + " available");
+        }
+        level.setQuantityReserved(level.getQuantityReserved().add(quantity));
+    }
+
+    // a cancelled sales order: other customers can buy the goods again
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void release(Long productId, Long warehouseId, BigDecimal quantity) {
+        productRepository.findLockedById(productId);
+        stockLevelRepository.findByProductIdAndWarehouseId(productId, warehouseId)
+                .ifPresent(level -> level.setQuantityReserved(level.getQuantityReserved().subtract(quantity)));
+    }
 }
