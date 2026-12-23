@@ -1,7 +1,7 @@
 package com.erp.erp.sales.dto;
 
 import com.erp.erp.sales.entity.CustomerInvoice;
-import com.erp.erp.sales.entity.InvoiceStatus;
+import com.erp.erp.common.money.InvoiceStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;

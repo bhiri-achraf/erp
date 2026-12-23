@@ -2,6 +2,7 @@ package com.erp.erp.sales.entity;
 
 import com.erp.erp.common.entity.BaseEntity;
 import com.erp.erp.common.exception.ConflictException;
+import com.erp.erp.common.money.InvoiceStatus;
 import com.erp.erp.partner.entity.Partner;
 import com.erp.erp.user.entity.User;
 import jakarta.persistence.*;

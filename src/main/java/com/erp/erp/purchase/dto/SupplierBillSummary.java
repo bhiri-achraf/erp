@@ -1,5 +1,6 @@
 package com.erp.erp.purchase.dto;
 
+import com.erp.erp.common.money.InvoiceStatus;
 import com.erp.erp.purchase.entity.SupplierBill;
 
 import java.math.BigDecimal;
@@ -17,6 +18,10 @@ public record SupplierBillSummary(
         LocalDate billDate,
         LocalDate dueDate,
         BigDecimal total,
+        BigDecimal amountPaid,
+        BigDecimal remaining,
+        InvoiceStatus status,
+        boolean overdue,
         Instant cancelledAt
 ) {
     public static SupplierBillSummary from(SupplierBill bill) {
@@ -30,6 +35,10 @@ public record SupplierBillSummary(
                 bill.getBillDate(),
                 bill.getDueDate(),
                 bill.getTotal(),
+                bill.getAmountPaid(),
+                bill.getRemaining(),
+                bill.getStatus(),
+                bill.isOverdue(),
                 bill.getCancelledAt()
         );
     }

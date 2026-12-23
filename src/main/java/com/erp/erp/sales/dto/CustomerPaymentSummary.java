@@ -1,7 +1,7 @@
 package com.erp.erp.sales.dto;
 
 import com.erp.erp.sales.entity.CustomerPayment;
-import com.erp.erp.sales.entity.PaymentMethod;
+import com.erp.erp.common.money.PaymentMethod;
 
 import java.math.BigDecimal;
 import java.time.Instant;

@@ -1,6 +1,6 @@
 package com.erp.erp.sales.dto;
 
-import com.erp.erp.sales.entity.PaymentMethod;
+import com.erp.erp.common.money.PaymentMethod;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 

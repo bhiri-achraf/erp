@@ -12,6 +12,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/supplier-bills")
 @RequiredArgsConstructor
@@ -25,6 +27,12 @@ public class SupplierBillController {
             @RequestParam(required = false) String sort
     ) {
         return supplierBillService.findAll(page, size, sort);
+    }
+
+    // for the payment form: everything we still have to pay to this supplier
+    @GetMapping("/open")
+    public List<SupplierBillSummary> findOpen(@RequestParam Long supplierId) {
+        return supplierBillService.findOpen(supplierId);
     }
 
     @GetMapping("/{id}")

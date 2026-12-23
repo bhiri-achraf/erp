@@ -1,4 +1,4 @@
-package com.erp.erp.sales.entity;
+package com.erp.erp.common.money;
 
 public enum InvoiceStatus {
     UNPAID,

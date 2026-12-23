@@ -2,6 +2,7 @@ package com.erp.erp.purchase.entity;
 
 import com.erp.erp.common.entity.BaseEntity;
 import com.erp.erp.common.exception.ConflictException;
+import com.erp.erp.common.money.InvoiceStatus;
 import com.erp.erp.partner.entity.Partner;
 import com.erp.erp.user.entity.User;
 import jakarta.persistence.*;
@@ -52,6 +53,9 @@ public class SupplierBill extends BaseEntity {
 
     @Column(nullable = false)
     private BigDecimal total = BigDecimal.ZERO;
+
+    @Column(nullable = false)
+    private BigDecimal amountPaid = BigDecimal.ZERO;
 
     private String notes;
 
@@ -106,7 +110,40 @@ public class SupplierBill extends BaseEntity {
         if (cancelledAt != null) {
             throw new ConflictException(number + " is already cancelled");
         }
+        if (amountPaid.signum() > 0) {
+            throw new ConflictException(number + " is paid. Cancel its payments first");
+        }
         lines.forEach(line -> line.getPurchaseOrderLine().takeBackBill(line.getQuantity()));
         cancelledAt = Instant.now();
+    }
+
+    public BigDecimal getRemaining() {
+        return total.subtract(amountPaid);
+    }
+
+    // computed, not saved: it can never disagree with the amounts
+    public InvoiceStatus getStatus() {
+        if (getRemaining().signum() == 0) {
+            return InvoiceStatus.PAID;
+        }
+        return amountPaid.signum() == 0 ? InvoiceStatus.UNPAID : InvoiceStatus.PARTIALLY_PAID;
+    }
+
+    public boolean isOverdue() {
+        return cancelledAt == null && getRemaining().signum() > 0 && dueDate.isBefore(LocalDate.now());
+    }
+
+    void pay(BigDecimal amount) {
+        if (cancelledAt != null) {
+            throw new ConflictException(number + " is cancelled: don't pay it");
+        }
+        if (amount.compareTo(getRemaining()) > 0) {
+            throw new ConflictException(number + ": only " + getRemaining().toPlainString() + " left to pay");
+        }
+        amountPaid = amountPaid.add(amount);
+    }
+
+    void takeBack(BigDecimal amount) {
+        amountPaid = amountPaid.subtract(amount);
     }
 }

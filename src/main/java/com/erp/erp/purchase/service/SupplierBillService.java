@@ -20,6 +20,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Map;
 
 import static com.erp.erp.common.text.Texts.textOrNull;
@@ -47,6 +48,10 @@ public class SupplierBillService {
     public PageResponse<SupplierBillSummary> findAll(int page, int size, String sort) {
         Pageable pageable = Paging.of(page, size, sort, SORTABLE, Sort.by("id").descending());
         return PageResponse.from(supplierBillRepository.findAll(pageable).map(SupplierBillSummary::from));
+    }
+
+    public List<SupplierBillSummary> findOpen(Long supplierId) {
+        return supplierBillRepository.findOpen(supplierId).stream().map(SupplierBillSummary::from).toList();
     }
 
     public SupplierBillResponse findOne(Long id) {

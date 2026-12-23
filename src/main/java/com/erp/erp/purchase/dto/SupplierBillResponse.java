@@ -1,5 +1,6 @@
 package com.erp.erp.purchase.dto;
 
+import com.erp.erp.common.money.InvoiceStatus;
 import com.erp.erp.purchase.entity.SupplierBill;
 
 import java.math.BigDecimal;
@@ -20,6 +21,10 @@ public record SupplierBillResponse(
         BigDecimal subtotal,
         BigDecimal taxTotal,
         BigDecimal total,
+        BigDecimal amountPaid,
+        BigDecimal remaining,
+        InvoiceStatus status,
+        boolean overdue,
         String notes,
         Instant cancelledAt,
         String createdBy,
@@ -40,6 +45,10 @@ public record SupplierBillResponse(
                 bill.getSubtotal(),
                 bill.getTaxTotal(),
                 bill.getTotal(),
+                bill.getAmountPaid(),
+                bill.getRemaining(),
+                bill.getStatus(),
+                bill.isOverdue(),
                 bill.getNotes(),
                 bill.getCancelledAt(),
                 bill.getCreatedBy().getFullName(),
