@@ -51,6 +51,9 @@ public class CustomerInvoice extends BaseEntity {
     @Column(nullable = false)
     private BigDecimal total = BigDecimal.ZERO;
 
+    @Column(nullable = false)
+    private BigDecimal amountPaid = BigDecimal.ZERO;
+
     private String notes;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -89,6 +92,33 @@ public class CustomerInvoice extends BaseEntity {
         subtotal = subtotal.add(line.getLineSubtotal());
         taxTotal = taxTotal.add(line.getLineTax());
         total = subtotal.add(taxTotal);
+    }
+
+    public BigDecimal getRemaining() {
+        return total.subtract(amountPaid);
+    }
+
+    // computed, not saved: it can never disagree with the amounts
+    public InvoiceStatus getStatus() {
+        if (getRemaining().signum() == 0) {
+            return InvoiceStatus.PAID;
+        }
+        return amountPaid.signum() == 0 ? InvoiceStatus.UNPAID : InvoiceStatus.PARTIALLY_PAID;
+    }
+
+    public boolean isOverdue() {
+        return getRemaining().signum() > 0 && dueDate.isBefore(LocalDate.now());
+    }
+
+    void pay(BigDecimal amount) {
+        if (amount.compareTo(getRemaining()) > 0) {
+            throw new ConflictException(number + ": only " + getRemaining().toPlainString() + " left to pay");
+        }
+        amountPaid = amountPaid.add(amount);
+    }
+
+    void takeBack(BigDecimal amount) {
+        amountPaid = amountPaid.subtract(amount);
     }
 
     // "12 Main street, Tunis, Tunisia", without the empty parts

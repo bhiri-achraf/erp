@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 import static com.erp.erp.common.text.Texts.textOrNull;
@@ -44,6 +45,10 @@ public class CustomerInvoiceService {
     public PageResponse<CustomerInvoiceSummary> findAll(int page, int size, String sort) {
         Pageable pageable = Paging.of(page, size, sort, SORTABLE, Sort.by("id").descending());
         return PageResponse.from(customerInvoiceRepository.findAll(pageable).map(CustomerInvoiceSummary::from));
+    }
+
+    public List<CustomerInvoiceSummary> findOpen(Long customerId) {
+        return customerInvoiceRepository.findOpen(customerId).stream().map(CustomerInvoiceSummary::from).toList();
     }
 
     public CustomerInvoiceResponse findOne(Long id) {

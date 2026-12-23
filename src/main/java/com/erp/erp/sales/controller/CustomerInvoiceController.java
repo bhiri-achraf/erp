@@ -10,6 +10,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/customer-invoices")
 @RequiredArgsConstructor
@@ -23,6 +25,12 @@ public class CustomerInvoiceController {
             @RequestParam(required = false) String sort
     ) {
         return customerInvoiceService.findAll(page, size, sort);
+    }
+
+    // for the payment form: everything this customer still has to pay
+    @GetMapping("/open")
+    public List<CustomerInvoiceSummary> findOpen(@RequestParam Long customerId) {
+        return customerInvoiceService.findOpen(customerId);
     }
 
     @GetMapping("/{id}")

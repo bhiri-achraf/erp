@@ -1,6 +1,7 @@
 package com.erp.erp.sales.dto;
 
 import com.erp.erp.sales.entity.CustomerInvoice;
+import com.erp.erp.sales.entity.InvoiceStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -11,6 +12,7 @@ public record CustomerInvoiceResponse(
         String number,
         Long salesOrderId,
         String orderNumber,
+        Long customerId,
         String customerName,
         String customerTaxId,
         String customerAddress,
@@ -19,6 +21,10 @@ public record CustomerInvoiceResponse(
         BigDecimal subtotal,
         BigDecimal taxTotal,
         BigDecimal total,
+        BigDecimal amountPaid,
+        BigDecimal remaining,
+        InvoiceStatus status,
+        boolean overdue,
         String notes,
         String createdBy,
         Instant createdAt,
@@ -30,6 +36,7 @@ public record CustomerInvoiceResponse(
                 invoice.getNumber(),
                 invoice.getSalesOrder().getId(),
                 invoice.getSalesOrder().getNumber(),
+                invoice.getSalesOrder().getCustomer().getId(),
                 invoice.getCustomerName(),
                 invoice.getCustomerTaxId(),
                 invoice.getCustomerAddress(),
@@ -38,6 +45,10 @@ public record CustomerInvoiceResponse(
                 invoice.getSubtotal(),
                 invoice.getTaxTotal(),
                 invoice.getTotal(),
+                invoice.getAmountPaid(),
+                invoice.getRemaining(),
+                invoice.getStatus(),
+                invoice.isOverdue(),
                 invoice.getNotes(),
                 invoice.getCreatedBy().getFullName(),
                 invoice.getCreatedAt(),

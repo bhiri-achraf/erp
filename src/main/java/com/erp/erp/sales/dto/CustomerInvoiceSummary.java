@@ -1,6 +1,7 @@
 package com.erp.erp.sales.dto;
 
 import com.erp.erp.sales.entity.CustomerInvoice;
+import com.erp.erp.sales.entity.InvoiceStatus;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
@@ -13,7 +14,11 @@ public record CustomerInvoiceSummary(
         String customerName,
         LocalDate issueDate,
         LocalDate dueDate,
-        BigDecimal total
+        BigDecimal total,
+        BigDecimal amountPaid,
+        BigDecimal remaining,
+        InvoiceStatus status,
+        boolean overdue
 ) {
     public static CustomerInvoiceSummary from(CustomerInvoice invoice) {
         return new CustomerInvoiceSummary(
@@ -24,7 +29,11 @@ public record CustomerInvoiceSummary(
                 invoice.getCustomerName(),
                 invoice.getIssueDate(),
                 invoice.getDueDate(),
-                invoice.getTotal()
+                invoice.getTotal(),
+                invoice.getAmountPaid(),
+                invoice.getRemaining(),
+                invoice.getStatus(),
+                invoice.isOverdue()
         );
     }
 }
