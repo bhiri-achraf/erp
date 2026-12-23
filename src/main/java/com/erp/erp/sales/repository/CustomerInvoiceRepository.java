@@ -24,7 +24,7 @@ public interface CustomerInvoiceRepository extends JpaRepository<CustomerInvoice
     @EntityGraph(attributePaths = {"salesOrder"})
     @Query("""
             select i from CustomerInvoice i
-            where i.salesOrder.customer.id = :customerId and i.amountPaid + i.amountCredited < i.total
+            where i.salesOrder.customer.id = :customerId and i.amountPaid + i.amountCredited - i.amountRefunded < i.total
             order by i.dueDate, i.id
             """)
     List<CustomerInvoice> findOpen(Long customerId);

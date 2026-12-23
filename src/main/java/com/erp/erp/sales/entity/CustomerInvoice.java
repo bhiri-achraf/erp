@@ -58,6 +58,9 @@ public class CustomerInvoice extends BaseEntity {
     @Column(nullable = false)
     private BigDecimal amountCredited = BigDecimal.ZERO;
 
+    @Column(nullable = false)
+    private BigDecimal amountRefunded = BigDecimal.ZERO;
+
     private String notes;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -98,17 +101,23 @@ public class CustomerInvoice extends BaseEntity {
         total = subtotal.add(taxTotal);
     }
 
+    // below 0 = we owe the customer
     public BigDecimal getRemaining() {
-        return total.subtract(amountPaid).subtract(amountCredited);
+        return total.subtract(amountPaid).subtract(amountCredited).add(amountRefunded);
+    }
+
+    public BigDecimal getToRefund() {
+        return getRemaining().negate().max(BigDecimal.ZERO);
     }
 
     // computed, not saved: it can never disagree with the amounts
     public InvoiceStatus getStatus() {
-        if (amountCredited.signum() > 0 && amountCredited.compareTo(total) == 0) {
-            return InvoiceStatus.CREDITED;
+        if (getRemaining().signum() < 0) {
+            return InvoiceStatus.TO_REFUND;
         }
         if (getRemaining().signum() == 0) {
-            return InvoiceStatus.PAID;
+            boolean allCredited = amountCredited.signum() > 0 && amountCredited.compareTo(total) == 0;
+            return allCredited ? InvoiceStatus.CREDITED : InvoiceStatus.PAID;
         }
         return amountPaid.signum() == 0 ? InvoiceStatus.UNPAID : InvoiceStatus.PARTIALLY_PAID;
     }
@@ -119,17 +128,26 @@ public class CustomerInvoice extends BaseEntity {
 
     void pay(BigDecimal amount) {
         if (amount.compareTo(getRemaining()) > 0) {
-            throw new ConflictException(number + ": only " + getRemaining().toPlainString() + " left to pay");
+            throw new ConflictException(number + ": only " + getRemaining().max(BigDecimal.ZERO).toPlainString()
+                    + " left to pay");
         }
         amountPaid = amountPaid.add(amount);
     }
 
-    // the customer owes us less, without paying
+    // The customer owes us less, without paying. Each line checks its quantity, so it's never more than the total
     void credit(BigDecimal amount) {
-        if (amount.compareTo(getRemaining()) > 0) {
-            throw new ConflictException(number + ": only " + getRemaining().toPlainString() + " left to credit");
-        }
         amountCredited = amountCredited.add(amount);
+    }
+
+    void refund(BigDecimal amount) {
+        if (amount.compareTo(getToRefund()) > 0) {
+            throw new ConflictException(number + ": only " + getToRefund().toPlainString() + " to give back");
+        }
+        amountRefunded = amountRefunded.add(amount);
+    }
+
+    void takeBackRefund(BigDecimal amount) {
+        amountRefunded = amountRefunded.subtract(amount);
     }
 
     void takeBack(BigDecimal amount) {

@@ -14,6 +14,7 @@ import com.erp.erp.sales.entity.CreditNoteLine;
 import com.erp.erp.sales.entity.CustomerInvoice;
 import com.erp.erp.sales.entity.CustomerInvoiceLine;
 import com.erp.erp.sales.entity.CustomerPayment;
+import com.erp.erp.sales.entity.CustomerRefund;
 import com.erp.erp.sequence.service.NumberSequenceService;
 import com.erp.erp.user.entity.User;
 import lombok.RequiredArgsConstructor;
@@ -85,6 +86,15 @@ public class AutoEntryService {
                 payment.getNumber() + " " + payment.getCustomer().getName(), payment.getCreatedBy());
         entry.debit(moneyAccount(payment.getMethod()), payment.getAmount());
         entry.credit(account(CUSTOMERS), payment.getAmount());
+        journalEntryService.save(entry);
+    }
+
+    // the payment, in the other direction
+    public void write(CustomerRefund refund) {
+        JournalEntry entry = start(JournalSource.CUSTOMER_REFUND, refund.getId(), refund.getRefundDate(),
+                refund.getNumber() + " " + refund.getCustomerInvoice().getCustomerName(), refund.getCreatedBy());
+        entry.debit(account(CUSTOMERS), refund.getAmount());
+        entry.credit(moneyAccount(refund.getMethod()), refund.getAmount());
         journalEntryService.save(entry);
     }
 

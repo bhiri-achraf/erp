@@ -13,9 +13,10 @@ public interface CustomerCreditRepository extends Repository<Partner, Long> {
     @Query("""
             select new com.erp.erp.sales.dto.CustomerCredit(
                 c.creditLimit,
-                coalesce((select sum(i.total - i.amountPaid - i.amountCredited)
+                coalesce((select sum(i.total - i.amountPaid - i.amountCredited + i.amountRefunded)
                           from CustomerInvoice i
-                          where i.salesOrder.customer = c), 0),
+                          where i.salesOrder.customer = c
+                            and i.amountPaid + i.amountCredited - i.amountRefunded < i.total), 0),
                 coalesce((select sum(l.lineTotal * (l.quantity - l.invoicedQty) / l.quantity)
                           from SalesOrderLine l
                           where l.salesOrder.customer = c
