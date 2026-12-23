@@ -2,6 +2,7 @@ package com.erp.erp.sales.entity;
 
 import com.erp.erp.common.entity.BaseEntity;
 import com.erp.erp.common.exception.ConflictException;
+import com.erp.erp.common.money.LineAmounts;
 import com.erp.erp.product.entity.Product;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -9,7 +10,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 
 
 @Entity
@@ -73,17 +73,23 @@ public class SalesOrderLine extends BaseEntity {
         this.description = product.getName();
         this.taxRate = product.getTaxRate().getRate();
 
-        // 10% discount = the customer pays 90%
-        BigDecimal toPay = BigDecimal.valueOf(100).subtract(discountRate);
-        this.lineSubtotal = quantity.multiply(unitPrice).multiply(toPay)
-                .divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP);
-        this.lineTax = lineSubtotal.multiply(taxRate)
-                .divide(BigDecimal.valueOf(100), 3, RoundingMode.HALF_UP);
-        this.lineTotal = lineSubtotal.add(lineTax);
+        LineAmounts amounts = LineAmounts.of(quantity, unitPrice, discountRate, taxRate);
+        this.lineSubtotal = amounts.subtotal();
+        this.lineTax = amounts.tax();
+        this.lineTotal = amounts.total();
     }
 
     public BigDecimal getRemainingQty() {
         return quantity.subtract(deliveredQty);
+    }
+
+    // delivered, but not on an invoice yet
+    public BigDecimal getToInvoiceQty() {
+        return deliveredQty.subtract(invoicedQty);
+    }
+
+    void markInvoiced() {
+        invoicedQty = deliveredQty;
     }
 
     void deliver(BigDecimal leaving) {

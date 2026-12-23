@@ -1,0 +1,65 @@
+package com.erp.erp.sales.service;
+
+import com.erp.erp.common.exception.NotFoundException;
+import com.erp.erp.common.web.PageResponse;
+import com.erp.erp.common.web.Paging;
+import com.erp.erp.sales.dto.CustomerInvoiceRequest;
+import com.erp.erp.sales.dto.CustomerInvoiceResponse;
+import com.erp.erp.sales.dto.CustomerInvoiceSummary;
+import com.erp.erp.sales.entity.CustomerInvoice;
+import com.erp.erp.sales.entity.SalesOrder;
+import com.erp.erp.sales.repository.CustomerInvoiceRepository;
+import com.erp.erp.sales.repository.SalesOrderRepository;
+import com.erp.erp.sequence.service.NumberSequenceService;
+import com.erp.erp.user.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.util.Map;
+
+import static com.erp.erp.common.text.Texts.textOrNull;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class CustomerInvoiceService {
+    private static final Map<String, String> SORTABLE = Map.of(
+            "number", "number",
+            "orderNumber", "salesOrder.number",
+            "customerName", "customerName",
+            "issueDate", "issueDate",
+            "dueDate", "dueDate",
+            "total", "total"
+    );
+
+    private final CustomerInvoiceRepository customerInvoiceRepository;
+    private final SalesOrderRepository salesOrderRepository;
+    private final UserRepository userRepository;
+    private final NumberSequenceService numberSequenceService;
+
+    public PageResponse<CustomerInvoiceSummary> findAll(int page, int size, String sort) {
+        Pageable pageable = Paging.of(page, size, sort, SORTABLE, Sort.by("id").descending());
+        return PageResponse.from(customerInvoiceRepository.findAll(pageable).map(CustomerInvoiceSummary::from));
+    }
+
+    public CustomerInvoiceResponse findOne(Long id) {
+        return customerInvoiceRepository.findWithLinesById(id)
+                .map(CustomerInvoiceResponse::from)
+                .orElseThrow(() -> new NotFoundException("Invoice not found"));
+    }
+
+    @Transactional
+    public CustomerInvoiceResponse create(CustomerInvoiceRequest request, Long userId) {
+        // locked: two clicks at the same moment can't invoice the same goods twice
+        SalesOrder order = salesOrderRepository.findLockedById(request.salesOrderId())
+                .orElseThrow(() -> new NotFoundException("Sales order not found"));
+
+        CustomerInvoice invoice = new CustomerInvoice(numberSequenceService.next("CUSTOMER_INVOICE"), order,
+                LocalDate.now(), textOrNull(request.notes()), userRepository.getReferenceById(userId));
+        return CustomerInvoiceResponse.from(customerInvoiceRepository.save(invoice));
+    }
+}
