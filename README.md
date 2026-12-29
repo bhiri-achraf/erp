@@ -35,6 +35,12 @@ Java 21, Spring Boot 4.2, Spring Security, Spring Data JPA, PostgreSQL 17, Flywa
 - **The cost of a product is an average.** Each goods receipt updates it, using the quantity already in stock and the new price.
 - **Two people can't break the same document.** Rows are locked while their amounts or quantities change.
 
+## What I learned
+
+- **Protecting the API with roles:** `@PreAuthorize("hasRole('ADMIN')")` on a route decides who can use it. A general rule in `SecurityConfig` also refuses every change from a read-only account, even if a route forgets its annotation.
+- **Overriding a repository method:** I use `@Override` on `findAll` with `@EntityGraph`, so a list loads its linked data (like the category of each product) in the same query.
+- **Special queries:** when a method name is not enough, I write the search myself with `@Query`, or build it from the chosen filters with `Specification`.
+
 ## Run it on your computer
 
 You need Java 21, and Docker must be running: the app starts its own database.
